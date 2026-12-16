@@ -1,0 +1,26 @@
+main{grid-template-columns:1fr clamp(288px,22vw,342px)}
+header{height:64px}
+.guide{margin-left:auto;font-size:13px;font-weight:550}
+#export{margin-left:14px}
+.stage{background:radial-gradient(ellipse at 42% 34%,#f6f7f7,#dcdee0)}
+aside{padding:24px 23px 0}
+#layers{margin:18px 0 24px;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.layer{display:flex;align-items:center;gap:12px;padding:9px 0}
+.layer label{display:flex;flex:1;align-items:center;gap:10px}
+.layer button{font-size:12px;padding:3px 8px;color:#565c62;border-radius:4px;background:#f2f3f4}
+.layer button:hover,.layer button[aria-pressed=true]{background:#272c31;color:white}
+.layer input{margin:0;width:16px;height:16px;accent-color:var(--orange);cursor:pointer}
+.layer:has(input:not(:checked)) label{color:#8e9498}
+.layer b{width:7px;height:7px;border-radius:50%;display:none}
+.colours b{display:block}
+input[type=range]{margin:8px 0 20px}
+select{font:inherit;font-size:13px;font-weight:500;cursor:pointer;padding:7px;border-radius:6px;border:1px solid var(--line);color:#24282c;background:#fafafa}
+output{font:13px "Consolas",monospace}
+.meta{font-size:13px;line-height:1.55;color:var(--muted);margin:10px 0 17px}
+.readings{border-top:1px solid var(--line);padding:16px 0;margin-top:22px;display:grid;gap:8px}
+.readings div{display:flex;justify-content:space-between;font-size:13px}
+.readings small{color:var(--muted);font-size:13px}
+.readings span{font-variant-numeric:tabular-nums}
+footer{font-size:12px}
+@media(max-height:810px){aside{padding-top:16px}#layers{margin:10px 0 14px;padding-bottom:10px}.layer{padding:5px 0}.meta{margin:6px 0 12px}.readings{margin-top:12px;padding:12px 0}input[type=range]{margin-bottom:13px}}
+@media(max-width:850px){.stage{height:60dvh;min-height:400px}.guide{display:none}#export{margin-left:auto}.views{gap:0}.views button{padding:8px 11px}aside{padding:18px}.hint{display:none}#layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 26px}}

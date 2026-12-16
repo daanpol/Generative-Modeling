@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn how PicoGK turns C# rules into solid geometry. Explore a manifold, step through a voxel cross-section and compare seven real designs.">
+  <title>What is PicoGK? · Generative Modeling</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="guide.js"></script>
+</head>
+<body id="top">
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#top"><img src="mark.svg" width="32" height="32" alt="">Generative Modeling</a>
+      <nav aria-label="Guide">
+        <a href="#inside">How it works</a>
+        <a href="#experiment">Experiment</a>
+        <a href="#start">Get started</a>
+        <a href="inspect.html" id="inspect" hidden>Inspect turbine ↗</a>
+      </nav>
+      <a class="source" href="https://github.com/daanpol/Generative-Modeling">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <section class="wrap hero" aria-labelledby="headline">
+      <div class="intro">
+        <p class="eyebrow"><i></i>A visual guide to computational engineering</p>
+        <h1 id="headline">What is<br>PicoGK<span>?</span></h1>
+        <p class="lead">PicoGK is an open-source geometry library from LEAP 71. You describe a part with rules in C#, and PicoGK turns those rules into a 3D shape.</p>
+        <p class="example">Take this air manifold. It splits one inlet into five outlets. Change one number and the same code can make eight.</p>
+        <div class="actions">
+          <a class="primary" href="#inside">See how it works <span aria-hidden="true">↓</span></a>
+          <a class="textlink" href="#experiment">Try it yourself <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
+      <figure class="specimen">
+        <div class="plate">
+          <img id="part" src="images/5.webp" alt="Five orange curved outlet tubes rise from one flanged inlet." width="1080" height="1080" fetchpriority="high">
+          <div class="dimension" aria-hidden="true">98 mm</div>
+        </div>
+        <figcaption>
+          <div class="switch" role="group" aria-label="Manifold view">
+            <button data-part="5" aria-pressed="true">Solid</button>
+            <button data-part="section" aria-pressed="false">Cutaway</button>
+            <button data-part="passages" aria-pressed="false">Air paths</button>
+          </div>
+          <p id="caption" aria-live="polite">The finished shell, with collars and a mounting flange.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="inside" class="chapter">
+      <div class="wrap">
+        <div class="chapter-title"><span>01</span>How it works</div>
+        <h2>Start with the empty space.</h2>
+        <p class="deck">The most important shape in this part is the space the air needs. Build that first, grow a solid around it, then cut the original space back out.</p>
+        <div class="lesson">
+          <div class="steps" role="group" aria-label="Construction step">
+            <button data-step="0" aria-pressed="true">
+              <b>1</b><span><strong>Join the passages</strong>
+              <span>Trace each route with short, overlapping tubes. Combine them into one volume that represents the air inside.</span>
+              <code>using var air = new Voxels(paths);</code></span>
+            </button>
+            <button data-step="1" aria-pressed="false">
+              <b>2</b><span><strong>Grow the outside</strong>
+              <span>Move the boundary outward by 2.4 mm. This operation is called an offset. Keep the original air volume for the next step.</span>
+              <code>using var body = air.voxOffset(2.4f);</code></span>
+            </button>
+            <button data-step="2" aria-pressed="false">
+              <b>3</b><span><strong>Hollow it out</strong>
+              <span>Subtract the original air volume from the larger solid. The material left between the two surfaces forms the wall.</span>
+              <code>body.BoolSubtract(air);</code></span>
+            </button>
+          </div>
+          <figure class="slice">
+            <div class="panel-top"><span>Cross-section</span><span id="step-name">01 / Air volume</span></div>
+            <canvas width="1120" height="640" id="grid" role="img" aria-label="A schematic slice through two joining passages"></canvas>
+            <div class="grid-controls">
+              <label for="pitch">Voxel spacing <output id="pitch-value" for="pitch">0.6 mm</output></label>
+              <input id="pitch" type="range" min="0" max="3" value="2" step="1" aria-label="Voxel spacing from coarse to fine">
+              <div><small>Coarse</small><small>Fine</small></div>
+            </div>
+            <figcaption id="slice-note" aria-live="polite">Blue cells mark the combined air passages. Pick step 2 to grow the outside.</figcaption>
+          </figure>
+        </div>
+        <div class="explain">
+          <h3>What is a voxel?</h3>
+          <div>
+            <p>Think of a pixel with depth. PicoGK uses a 3D grid and stores signed distances near a surface. Negative means inside, positive means outside, and zero marks the boundary. The diagram colours a simplified slice of that grid.</p>
+            <p>Try a coarser spacing. A 2.4 mm wall spans one grid interval at 2.4 mm spacing, but eight at 0.3 mm. Finer grids capture smaller details and take more computing time and memory.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="experiment" class="chapter dark">
+      <div class="wrap">
+        <div class="chapter-title"><span>02</span>Experiment</div>
+        <div class="experiment">
+          <div>
+            <h2>One rule.<br>Seven designs.</h2>
+            <p>Keep the combined area of all outlets equal to the area of a single 38 mm inlet. How wide should each outlet be?</p>
+            <div class="counts" role="group" aria-label="Number of outlets">
+              <button aria-pressed="false">2</button><button aria-pressed="false">3</button><button aria-pressed="false">4</button><button aria-pressed="true">5</button><button aria-pressed="false">6</button><button aria-pressed="false">7</button><button aria-pressed="false">8</button>
+            </div>
+            <p class="equation" id="formula" aria-live="polite">38 mm ÷ √5 = 16.99 mm per outlet</p>
+            <dl>
+              <div><dt>Outlet diameter</dt><dd id="diameter">16.99 <small>mm</small></dd></div>
+              <div><dt>Material volume</dt><dd id="volume">87.14 <small>cm³</small></dd></div>
+            </dl>
+            <p class="insight" id="insight">Five outlets need 23.75 cm³ more material than two. The total opening area stays the same.</p>
+          </div>
+          <figure class="variant">
+            <img id="variant" src="images/5.webp" width="1080" height="1080" alt="Five-outlet manifold">
+            <figcaption>38 mm inlet &nbsp; / &nbsp; 98 mm tall &nbsp; / &nbsp; 2.4 mm wall</figcaption>
+          </figure>
+        </div>
+        <p class="note">These seven renders and volume readings come from the C# model at 0.3 mm voxel spacing. The guide switches between saved results. Equal opening areas alone cannot predict the airflow through each branch.</p>
+      </div>
+    </section>
+
+    <section id="applications" class="chapter">
+      <div class="wrap">
+        <div class="chapter-title"><span>03</span>Applications</div>
+        <h2>Where does this help?</h2>
+        <p class="deck">PicoGK is especially useful when the same design rule needs to work for many inputs. You write the rule once. The kernel handles the geometry each time you change an input.</p>
+        <div class="uses">
+          <article>
+            <svg viewBox="0 0 96 66" aria-hidden="true"><path d="M37 59V46C37 31 12 35 12 17V6M59 59V46C59 31 84 35 84 17V6M28 6v10C28 25 48 27 48 35C48 27 68 25 68 16V6"/><path class="accent" d="M48 61V45C48 29 20 35 20 14V5M48 45C48 29 76 35 76 14V5"/></svg>
+            <h3>Branching ducts</h3>
+            <p>Specify the inlet, outlet positions and clearances. Rebuild the passages and the surrounding walls when the ports move.</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 96 66" aria-hidden="true"><path d="M5 53l12-22 14-7 11 6 10-11 13-1 14 11 10 20-30 6-29-4zM17 31l13 20 12-21 17 25 6-37M59 55l20-26"/><path class="accent" d="M3 32Q17 6 38 16C61-7 83 11 93 29"/></svg>
+            <h3>Fitted shells</h3>
+            <p>Bring in a closed triangle mesh, such as a cleaned scan. Offset its surface for clearance and again for thickness. Subtract the smaller volume to make a cover.</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 96 66" aria-hidden="true"><path d="M4 54 19 10l15 44 14-44 15 44 14-44 15 44M4 32h88M4 54h88M19 10h58"/><path class="accent" d="M4 54 19 32 34 54 48 32 63 54 77 32 92 54"/></svg>
+            <h3>Lightweight interiors</h3>
+            <p>Generate a repeating network of struts. Keep only the part that intersects an outer shape. Vary the spacing and compare material volume.</p>
+          </article>
+        </div>
+        <div class="explain">
+          <h3>Who decides what works?</h3>
+          <div><p>You do. PicoGK supplies a small set of operations such as adding, subtracting, intersecting and offsetting volumes. A program combines them into design rules. You can compare variants automatically once you define a measurable goal.</p>
+          <p>For a real component, check dimensions and tolerances, review the manufacturing process, and use simulation or physical tests for performance. A valid mesh only establishes geometric properties.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="start" class="chapter start">
+      <div class="wrap">
+        <div class="chapter-title"><span>04</span>Get started</div>
+        <h2>Make your own version.</h2>
+        <div class="run">
+          <div>
+            <p>Use the project’s local 3D viewer to edit the inlet, twist, height and wall thickness. PicoGK regenerates the geometry after each change. Select <strong>Body</strong> and choose <strong>Export STL</strong> to save the complete part in millimetres.</p>
+            <a class="primary" id="open-studio" href="studio.html" hidden>Open 3D viewer <span aria-hidden="true">↗</span></a>
+            <a class="textlink" href="https://github.com/daanpol/Generative-Modeling/blob/main/Manifold.cs">Read the C# model <span aria-hidden="true">↗</span></a>
+          </div>
+          <div>
+            <h3>Run it on your computer</h3>
+            <p>Install <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> and <a href="https://git-scm.com/downloads">Git</a>. Run these commands in a terminal.</p>
+            <div class="terminal">
+              <button type="button" id="copy">Copy</button>
+              <pre><code id="commands">git clone https://github.com/daanpol/Generative-Modeling.git
+cd Generative-Modeling
+dotnet run -c Release</code></pre>
+            </div>
+            <p>Open <a href="http://127.0.0.1:5188/studio.html">127.0.0.1:5188/studio.html</a> in a WebGL 2 browser. The first run downloads PicoGK from NuGet. Stop the server with Ctrl+C.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <h3>Going deeper</h3>
+    <div class="references">
+      <a href="https://picogk.org/">PicoGK by LEAP 71 ↗</a>
+      <a href="https://github.com/leap71/PicoGK">Geometry kernel source ↗</a>
+      <a href="https://jlk.ae/2023/10/16/fundamentals-of-computational-engineering-part-5-all-you-need-is-a-few-functions/">How the operations work ↗</a>
+      <a href="https://jlk.ae/2023/12/06/the-power-of-reduced-instruction-sets/">Why the core is small ↗</a>
+    </div>
+    <a class="up" href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

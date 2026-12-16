@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turbine cutaway · PicoGK</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="inspect.css">
+  <script type="module" src="inspect.js"></script>
+</head>
+<body>
+  <header>
+    <img src="mark.svg" width="32" height="32" alt="">
+    <strong>Turbine cutaway</strong><span class="slash">/</span><h1>PicoGK</h1>
+    <a class="guide" href="index.html">Visual guide ↗</a>
+    <button id="export" title="Save a PNG of the current view">
+      <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Snapshot
+    </button>
+  </header>
+  <main>
+    <section class="workspace" aria-label="Turbine inspection">
+      <div class="stage">
+        <canvas tabindex="0" aria-label="Interactive turbine. Drag to orbit, right drag to pan, scroll to zoom, Home to reset."></canvas>
+        <div class="views" role="group" aria-label="Camera">
+          <button data-camera="angle" aria-pressed="true">Angled</button>
+          <button data-camera="front" aria-pressed="false">Front</button>
+          <button data-camera="top" aria-pressed="false">Top</button>
+          <button data-camera="back" aria-pressed="false">Back</button>
+        </div>
+        <div id="status" role="status">Reading voxel surfaces…</div>
+        <div class="camera">
+          <button id="home" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+          <button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        </div>
+        <div class="hint">Drag to orbit <i></i> Right-drag to pan <i></i> Scroll to zoom</div>
+      </div>
+    </section>
+    <aside>
+      <div class="row"><h2>Assembly</h2><button id="reset">Reset all</button></div>
+      <div id="layers"></div>
+      <div class="row"><label for="cut">Section height</label><output id="cutlabel">Off</output></div>
+      <input id="cut" type="range" min="0" max="165" value="165" aria-label="Show below this height in mm">
+      <div class="row"><label for="spread">Explode layers</label><output id="explabel">0%</output></div>
+      <input id="spread" type="range" min="0" max="100" value="0">
+      <div class="row"><label for="quality">Voxel spacing</label>
+        <select id="quality">
+          <option value="0.32">0.32 mm</option>
+          <option value="0.1" selected>0.10 mm</option>
+          <option value="0.036">0.036 mm</option>
+        </select>
+      </div>
+      <p class="meta">Fine surfaces load on demand. Moving the camera uses the lighter grid.</p>
+      <div class="row"><label for="finish">Surface</label>
+        <select id="finish">
+          <option value="0">Titanium</option><option value="1">Layer colours</option><option value="2">Graphite</option>
+        </select>
+      </div>
+      <div class="readings">
+        <div><small>Layer triangles</small><span id="tris">—</span></div>
+        <div><small>Mesh buffers</small><span id="memory">—</span></div>
+      </div>
+      <footer>Photo study · nominal height 164 mm</footer>
+    </aside>
+  </main>
+</body>
+</html>
