@@ -3,15 +3,21 @@ import { createPipeline } from "./pipeline.js";
 const $ = s => document.querySelector(s);
 const canvas = $("canvas");
 const status = $("#status");
-if (new URLSearchParams(location.search).get("grid")==="0.036") $("#quality").value="0.036";
-const parts = [
+const heat = document.body.classList.contains("exchanger") ? await import("./exchanger.js") : null;
+const root=heat ? "geometry/exchanger/" : "geometry/";
+const coarse=heat ? "0.4" : "0.32";
+const detail=heat ? "0.2" : "0.1";
+const grid=new URLSearchParams(location.search).get("grid");
+if([...$("#quality").options].some(o=>o.value===grid)) $("#quality").value=grid;
+const parts = (heat?.assembly ?? [
   ["spindle", "Central body", "#bd8744", -1.65],
   ["vanes", "Twisted vanes", "#e9541f", -1],
   ["casing", "Outer casing", "#8399b5", 1.65],
   ["liners", "Internal walls", "#329e9e", .95],
   ["tubes", "Tube bank", "#8c61b7", .28],
   ["weave", "Diamond lattice", "#b28c43", .28]
-].map(([id,name,tint,dx],index) => ({id,name,tint,dx,index,visible:true,coarse:[],fine:[]}));
+]).map(([id,name,tint,dx,dz],index) => ({id,name,tint,dx,dz,index,visible:true,coarse:[],fine:[]}));
+const controlsList=parts.filter(p=>p.name);
 
 let yaw, tilt, zoom, shift, frameId, moving, settle, ticket=0, controller;
 let paint=0, clipZ=165, spread=0;
@@ -31,7 +37,7 @@ function draw() {
 function render() {
   frameId=0;
   const {width:w,height:h}=canvas;
-  const px = zoom*Math.min(w*.8/(142+spread*260), h*.80/166);
+  const px = zoom*(heat ? heat.scale(w,h,spread) : Math.min(w*.8/(142+spread*260), h*.80/166));
   const c=Math.cos(yaw), s=Math.sin(yaw), a=Math.cos(tilt), b=Math.sin(tilt);
   gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -41,11 +47,13 @@ function render() {
   gl.uniform2f(uniform(model,"scale"),2*px/w,2*px/h);
   gl.uniform2f(uniform(model,"pan"),...shift);
   gl.uniform1f(uniform(model,"clipZ"),clipZ);
+  if(heat) heat.selector(gl,model,uniform,parts);
   let faces=0,bytes=0;
   for(const p of parts) {
     for(const chunk of [...p.coarse,...p.fine]) bytes+=chunk.bytes;
     if(!p.visible) continue;
-    gl.uniform3f(uniform(model,"center"),-p.dx*spread*77,10,82);
+    if(heat) gl.uniform3f(uniform(model,"center"),-9-p.dx*spread,0,42-p.dz*spread);
+    else gl.uniform3f(uniform(model,"center"),-p.dx*spread*77,10,82);
     gl.uniform1f(uniform(model,"layer"),p.index+1);
     const buffers=(!moving && p.ready) ? p.fine : p.coarse;
     for(const chunk of buffers) {
@@ -97,8 +105,8 @@ function release(part) {
 }
 
 async function get(path, signal) {
-  const response=await fetch("geometry/"+path,{signal,cache:"no-store"});
-  if(!response.ok) throw Error("Geometry missing. Generate this grid with the cutaway command in the README.");
+  const response=await fetch(root+path,{signal,cache:"no-store"});
+  if(!response.ok) throw Error("Missing geometry. Run dotnet run -c Release -- "+(heat?"exchanger ":"cutaway ")+path.split("/")[0]);
   return response;
 }
 
@@ -117,19 +125,19 @@ async function load() {
     draw();
     for(const p of parts) {
       if(p.coarse.length) continue;
-      message("Opening "+p.name.toLowerCase()+"…");
-      const data=await (await get("0.32/"+p.id+".bin",signal)).arrayBuffer();
+      message("Opening "+(p.name||p.id).toLowerCase()+"…");
+      const data=await (await get(coarse+"/"+p.id+".bin",signal)).arrayBuffer();
       if(request!==ticket) return;
       p.coarse.push(upload(data));
       draw();
     }
-    if(pitch!=="0.32") {
-      const manifest=await (await get("0.1/manifest.json",signal)).json();
+    if(pitch!==coarse) {
+      const manifest=await (await get(detail+"/manifest.json",signal)).json();
       const ultra=pitch==="0.036";
       let completed=0;
       if(ultra) {
         await Promise.all(parts.map(async p=>{
-          const response=await fetch("geometry/"+pitch+"/"+p.id+".json",{signal,cache:"no-store"});
+          const response=await fetch(root+pitch+"/"+p.id+".json",{signal,cache:"no-store"});
           if(!response.ok) return;
           manifest.layers[p.index]={...await response.json(),ultra:true};
           completed++;
@@ -140,14 +148,14 @@ async function load() {
       if(allocated>15*2**30) throw Error("Mesh exceeds the viewer memory budget.");
       for(const p of parts) {
         const layer=manifest.layers.find(l=>l.id===p.id);
-        const grid=layer.ultra?pitch:"0.1";
+        const grid=layer.ultra?pitch:detail;
         if(!p.visible) continue;
         if(p.loaded!==grid) release(p);
         p.loaded=grid;
         if(p.ready) continue;
         const count=layer.chunks||1;
         for(let i=p.fine.length;i<count;i++) {
-          message(`Loading ${grid} mm · ${p.name.toLowerCase()}`+(count>1?` · ${i+1}/${count}`:"…"));
+          message(`Loading ${grid} mm · ${(p.name||p.id).toLowerCase()}`+(count>1?` · ${i+1}/${count}`:"…"));
           const path=grid+"/"+p.id+(layer.ultra?"-"+i:"")+".bin";
           const data=await (await get(path,signal)).arrayBuffer();
           if(request!==ticket) return;
@@ -175,7 +183,7 @@ function move() {
   draw();
 }
 function camera(name) {
-  [yaw,tilt]=({angle:[-.46,.135],front:[0,0],back:[Math.PI,.1],top:[0,Math.PI/2]})[name];
+  [yaw,tilt]=({angle:heat?.angle??[-.46,.135],front:[0,0],back:[Math.PI,.1],top:[0,Math.PI/2]})[name];
   shift=[0,0];zoom=1;
   for(const b of document.querySelectorAll("[data-camera]"))
     b.setAttribute("aria-pressed",b.dataset.camera===name);
@@ -229,16 +237,17 @@ canvas.onkeydown=e=>{
 canvas.onwebglcontextlost=e=>message("GPU context lost. Reload to return to the standard grid.",true);
 
 function layers() {
-  for(const p of parts) {
+  if(heat) heat.sync(parts);
+  for(const p of controlsList) {
     p.check.checked=p.visible;
-    const solo=p.visible && parts.filter(q=>q.visible).length===1;
+    const solo=p.visible && controlsList.filter(q=>q.visible).length===1;
     p.button.setAttribute("aria-pressed",solo);
     p.button.textContent=solo?"All":"Solo";
   }
   draw();
   load();
 }
-for(const p of parts) {
+for(const p of controlsList) {
   const div=document.createElement("div");
   div.className="layer";
   div.innerHTML=`<label><input type="checkbox" checked><b style="background:${p.tint}"></b>${p.name}</label><button aria-label="Isolate ${p.name}">Solo</button>`;
@@ -246,12 +255,12 @@ for(const p of parts) {
   p.button=div.querySelector("button");
   p.check.onchange=()=>{
     p.visible=p.check.checked;
-    if(!parts.some(q=>q.visible)) p.visible=true;
+    if(!controlsList.some(q=>q.visible)) p.visible=true;
     layers();
   };
   p.button.onclick=()=>{
     const all=p.button.getAttribute("aria-pressed")==="true";
-    for(const q of parts) q.visible=all || q===p;
+    for(const q of controlsList) q.visible=all || q===p;
     layers();
   };
   $("#layers").append(div);
@@ -259,17 +268,18 @@ for(const p of parts) {
 function controls() {
   clipZ=+$("#cut").value;
   spread=+$("#spread").value/100;
-  paint=+$("#finish").value;
-  $("#cutlabel").textContent=clipZ===165?"Off":clipZ+" mm";
+  paint=heat?3:+$("#finish").value;
+  $("#cutlabel").textContent=clipZ===+$("#cut").max?"Off":clipZ+" mm";
   $("#explabel").textContent=$("#spread").value+"%";
   for(const el of [$("#spread"),$("#cut")])
     el.style.setProperty("--pos",100*el.value/el.max+"%");
-  $("#layers").classList.toggle("colours",paint===1);
+  $("#layers").classList.toggle("colours",paint===1||paint===3);
   move();
 }
 for(const b of document.querySelectorAll("[data-camera]")) b.onclick=()=>camera(b.dataset.camera);
 $("#quality").onchange=load;
-$("#finish").onchange=$("#cut").oninput=$("#spread").oninput=controls;
+if($("#finish")) $("#finish").onchange=controls;
+$("#cut").oninput=$("#spread").oninput=controls;
 $("#home").onclick=()=>camera("angle");
 $("#plus").onclick=()=>magnify(1.25);
 $("#minus").onclick=()=>magnify(.8);
@@ -279,16 +289,19 @@ $("#export").onclick=()=>{
   canvas.toBlob(blob=>{
     const a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="turbine-cutaway.png";
+    a.download=heat?"heat-exchanger.png":"turbine-cutaway.png";
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   });
 };
 $("#reset").onclick=()=>{
   for(const p of parts)p.visible=true;
-  $("#cut").value=165;$("#spread").value=0;$("#finish").value=0;
+  $("#cut").value=$("#cut").max;$("#spread").value=0;
+  if(heat) heat.reset(parts);
+  else $("#finish").value=0;
   camera("angle");controls();layers();
 };
+if(heat) heat.bind(parts,move,layers);
 camera("angle");
 new ResizeObserver(resize).observe(canvas);
 resize();

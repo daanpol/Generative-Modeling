@@ -1,17 +1,19 @@
 # Generative Modeling
 
-Explore computational geometry with [PicoGK](https://picogk.org/). This project includes an interactive introduction, a six-layer turbine cutaway, and an editable example that turns the space inside an air manifold into a hollow solid.
+Explore computational geometry with [PicoGK](https://picogk.org/). Inspect a heat exchanger with an eight-port rotary valve, explore a six-layer turbine cutaway, or turn the space inside an air manifold into a hollow solid.
 
 ![Browser view of the turbine cutaway, with the upper lattice, central body, curved vanes and lower tube bank visible](docs/cutaway.png)
 
 ## Start here
 
-Open [wwwroot/index.html](wwwroot/index.html) locally to try the diagrams and compare seven precomputed manifolds. The guide works offline. The other two pages use a local .NET server.
+Open [wwwroot/index.html](wwwroot/index.html) locally to try the diagrams and compare seven precomputed manifolds. The guide works offline. The 3D viewers use a local .NET server.
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and use a WebGL 2 browser. Tested on Windows x64. From the repository root, run the following commands to generate the turbine grids and start the viewer.
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and use a WebGL 2 browser. Tested on Windows x64. From the repository root, generate the grids for the models you want to inspect and start the server. You can skip either pair of generation commands.
 
 ```sh
 dotnet restore --locked-mode
+dotnet run -c Release -- exchanger 0.4
+dotnet run -c Release -- exchanger 0.2
 dotnet run -c Release -- cutaway 0.32
 dotnet run -c Release -- cutaway 0.1
 dotnet run -c Release
@@ -20,10 +22,32 @@ dotnet run -c Release
 | Page on your machine | What to try |
 | --- | --- |
 | [Visual guide](http://127.0.0.1:5188/) | Step through a cross-section, change voxel spacing, then compare the volume of seven parts. |
+| [Heat exchanger](http://127.0.0.1:5188/exchanger.html) | Choose **Coolant paths** and switch between **Exchange** and **Bypass**. |
 | [Turbine inspector](http://127.0.0.1:5188/inspect.html) | Choose **Front**, switch to **Layer colours**, or use **Solo** to isolate the lattice. |
 | [Manifold studio](http://127.0.0.1:5188/studio.html) | Adjust six parameters and export the selected view as binary STL in millimetres. |
 
 The server listens on the loopback interface. Stop it with Ctrl+C. Generated grids live in `wwwroot/geometry/`. They stay on the local machine and can be rebuilt from source.
+
+## Heat exchanger with an eight-port valve
+
+![PicoGK heat exchanger with a four-slot rotor at left and twelve interleaved coolant gaps at right](docs/exchanger.png)
+
+Tesla uses an eight-port valve to route coolant and a separate chiller for heat exchange. See [Tesla’s service overview](https://service.tesla.com/docs/Public/ServiceMode/service_mode_user_guide.pdf#page=43) and [E-Mobility Engineering’s teardown](https://www.emobility-engineering.com/tesla-octovalve/). [Exchanger.cs](Exchanger.cs) is an original two-position liquid-to-liquid concept. The dimensions, port map and switch positions are specific to this model.
+
+Four hose tails feed the left half of the valve seat. Four headers connect the right half to a corrugated plate stack. In **Exchange**, the slots bridge left to right. The warm liquid (orange) and cool liquid (blue) each occupy six alternating gaps. Each gap opens to its own two headers and has metal rings around the other pair. In **Bypass**, the rotor turns 90° and connects each pair of hoses directly. Grey passages are isolated from the hoses. The arrows show the intended flow directions at the two end positions.
+
+Use **Cutaway** to lift the covers and open a window in the stack. **Assembled** restores the covers. Use **Solo** to isolate a circuit, or drag **Section height** down to expose the ports underneath the rotor. The camera uses a 0.40 mm grid while moving and the 0.20 mm grid at rest. For the lighter grid alone, generate just 0.4 and [open the preview](http://127.0.0.1:5188/exchanger.html?grid=0.4).
+
+PicoGK subtracts the two coolant volumes from the solid geometry and checks them for overlap. The display fills are inset by 0.12 mm to keep coincident faces from flickering. The viewer illustrates routing. Leakage, seals, switching transients, pressure drop and heat transfer have not been simulated or validated for manufacture.
+
+### Optional 3D files
+
+```sh
+dotnet run -c Release -- exchanger 0.2 vdb
+python tools/export_exchanger.py 0.4
+```
+
+The first command also saves eight OpenVDB layers to `out/exchanger/0.2/`. The second uses NumPy and the previously generated 0.40 mm grid to write `out/exchanger/0.4/heat-exchanger.glb`. This static cutaway contains six named meshes in the exchange position. Use `0.2` for the larger GLB.
 
 ## Turbine cutaway
 
@@ -74,10 +98,13 @@ The optional checks require Python, NumPy and SciPy. Run them after generating t
 
 ```sh
 python tools/check.py out/fork.stl out/swirl.stl out/crown.stl
+python tools/check.py wwwroot/geometry/exchanger/0.4 wwwroot/geometry/exchanger/0.2
 python tools/check.py wwwroot/geometry/0.32 wwwroot/geometry/0.1 wwwroot/geometry/0.036
 ```
 
 The STL check tests connectivity, winding, paired edges, nonzero triangle area and positive signed volume. The browser data check reads the manifests, checks chunk lengths and vertex coordinates, and confirms that indices stay within their vertex buffers.
+
+The exchanger checks also count connected components, test paired edges and sample the valve seat to verify which ports share a slot at each end position.
 
 ## Background
 

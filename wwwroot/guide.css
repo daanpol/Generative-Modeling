@@ -110,6 +110,12 @@ footer.wrap{background:transparent;display:flex;gap:5%;padding:38px 0 65px;borde
   .wrap{width:91%}.bar{gap:22px}.source{padding-left:18px}.lesson,.experiment,.run{gap:5%}
   .eyebrow{font-size:11px;letter-spacing:1px}.actions{gap:14px}.primary{padding:13px 15px}.slice{padding:22px}.steps code{font-size:13px}
 }
+@media(min-width:851px) and (max-width:1120px){
+  .bar{gap:16px}
+  nav{gap:13px}
+  nav a,.source{font-size:13px}
+  .source{padding-left:12px}
+}
 @media(max-width:850px){
   nav{display:none}.source{margin-left:auto;border:0}.bar{height:65px}
   .hero,.lesson,.experiment,.run,.explain,.uses{grid-template-columns:1fr;gap:32px}

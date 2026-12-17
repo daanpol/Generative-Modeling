@@ -1,0 +1,46 @@
+.stage{background:radial-gradient(ellipse at 42% 34%,#fdfefe 0%,#e8ebee 70%,#dce1e6)}
+aside{padding-bottom:0}
+.routes,.modes{display:flex;padding:4px;gap:3px;border-radius:10px}
+.routes{margin:18px 0 2px;background:#eff1f3}
+.routes button,.modes button{padding:9px 13px;font-size:13px;font-weight:550;border-radius:6px;color:#555a60}
+.routes button{flex:1}
+.routes button:hover,.modes button:hover{background:#e8ebed}
+.routes button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #0002;color:#151c21}
+.routes button[aria-pressed=true] svg{color:var(--orange)}
+.modes{position:absolute;top:22px;right:24px;background:#fffffff5;border:1px solid #0001;box-shadow:0 2px 6px #0000000a,0 1px 2px #00000008}
+.modes button[aria-pressed=true]{background:#2c3033;color:white}
+.meta{margin:10px 0 9px;min-height:61px;text-wrap:pretty}
+.direction{display:flex;align-items:center;gap:10px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.direction input{margin:0;accent-color:var(--orange);height:16px;width:16px}
+#layers{margin:9px 0 17px}
+.layer{padding:7px 0}
+.layer b{width:9px;height:9px}
+#quality{margin-bottom:18px}
+footer{line-height:1.55}
+@media(min-width:851px) and (max-width:980px),(max-width:650px){
+ .modes{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;top:auto;bottom:15px}
+ .views{left:50%;transform:translateX(-50%)}
+ .hint{display:none}
+ .camera{bottom:73px;right:10px}
+ #status{bottom:73px}
+}
+@media(max-height:820px) and (min-width:851px){
+ .routes{margin-top:12px}
+ .layer{padding:5px 0}
+ .meta{margin:6px 0}
+ .direction{margin-bottom:11px;padding-bottom:11px}
+ #layers{margin:6px 0 13px;padding-bottom:12px}
+}
+@media(max-width:850px){
+ .modes{top:12px;right:14px}
+ .views{left:14px;transform:none}
+ .meta{min-height:0}
+}
+@media(max-width:650px){
+ .views{left:50%;transform:translateX(-50%)}
+ .modes{top:auto;right:auto}
+ .modes button{padding:8px 11px}
+ dd{font-size:clamp(11px,3vw,15px)}
+ dt{font-size:clamp(10px,2.7vw,12px)}
+ dl div{padding:0 7px}
+}

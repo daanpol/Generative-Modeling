@@ -4,6 +4,7 @@ using GenerativeModeling;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 if (args is ["cutaway", ..]) return Bake.Run(args);
+if (args is ["exchanger", ..]) return Bake.ExchangerGrid(args);
 
 if (args is ["export" or "sweep", ..])
 {

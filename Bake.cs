@@ -80,6 +80,59 @@ static class Bake
         }
     }
 
+
+    public static int ExchangerGrid(string[] args)
+    {
+        if(args.Length is <2 or >3 || (args.Length==3 && args[2]!="vdb")
+            || args[1] is not ("0.4" or "0.2"))
+        {
+            Console.Error.WriteLine("Usage: exchanger (0.4|0.2) [vdb]");
+            return 1;
+        }
+        float pitch=float.Parse(args[1]);
+        using var lib=new Library(pitch);
+        var hx=new Exchanger(lib);
+        string dir=Path.Combine("wwwroot/geometry/exchanger",args[1]);
+        string volumes=Path.Combine("out/exchanger",args[1]);
+        Directory.CreateDirectory(dir);
+        if(args.Length==3) Directory.CreateDirectory(volumes);
+        var timer=Stopwatch.StartNew();
+        var info=new List<object>();
+        void Save(string id,Voxels field)
+        {
+            string file=Path.Combine(dir,id+".bin");
+            if(args.Length==3) field.SaveToVdbFile(Path.Combine(volumes,id+".vdb"));
+            using var mesh=field.mshAsMesh();
+            int faces=mesh.nTriangleCount();
+            if(faces==0) throw new InvalidDataException("Empty layer: "+id);
+            Write(mesh,file,false);
+            long bytes=new FileInfo(file).Length;
+            info.Add(new {id,faces,bytes,chunks=1});
+            Console.WriteLine($"{timer.Elapsed.TotalSeconds:F1}s  {id}  {faces:N0} triangles  {bytes/1048576.0:F1} MiB");
+        }
+
+        using(var body=hx.Body()) Save("body",body);
+        using(var rotor=hx.Rotor()) Save("rotor",rotor);
+        using(var trim=hx.Hardware()) Save("hardware",trim);
+        using(var bridges=hx.Bridges()) Save("bridges",bridges);
+        using var warm=hx.Circuit(true);
+        using var cool=hx.Circuit(false);
+        using(var overlap=warm.voxBoolIntersect(cool))
+            if(!overlap.bIsEmpty()) throw new InvalidDataException("The coolant volumes intersect.");
+        using var plates=hx.Plates(warm,cool);
+        using(var covers=hx.Covers(plates)) Save("covers",covers);
+        Save("plates",plates);
+        // Keep the display fills just inside the cavities to avoid coincident faces.
+        foreach(var fill in new[]{warm,cool})
+        {
+            fill.Trim(new BBox3(new(-129,-60,0),new(120,60,90)));
+            fill.Offset(-.12f);
+        }
+        Save("warm",warm);
+        Save("cool",cool);
+        File.WriteAllText(Path.Combine(dir,"manifest.json"),JsonSerializer.Serialize(new {pitch,layers=info}));
+        return 0;
+    }
     public static int Run(string[] args)
     {
         if(args.Length<2 || !float.TryParse(args[1],out float pitch) || !(pitch >= .015f && pitch <= .5f))

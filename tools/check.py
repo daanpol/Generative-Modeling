@@ -36,9 +36,54 @@ def check_stl(path):
     print(f"{path}: {len(records):,} triangles, one closed surface, {cc:.2f} cm³")
 
 
+HX_PIECES = dict(body=1, rotor=1, hardware=12, plates=1, covers=3, bridges=4, warm=3, cool=3)
+
+
+def check_exchanger_layer(name, xyz, indices):
+    """Match the actual connected surfaces at the eight valve-seat locations."""
+    starts = indices.reshape(-1, 3)
+    ends = starts[:, [1, 2, 0]]
+    graph = coo_matrix((np.ones(indices.size, dtype=np.int8), (indices, ends.ravel())),
+                       shape=(len(xyz), len(xyz))).tocsr()
+    assert graph.nnz == indices.size and (graph != graph.T).nnz == 0, name
+    count, labels = connected_components(graph, directed=False)
+    assert count == HX_PIECES[name], (name, count)
+    if name not in ("warm", "cool", "bridges"):
+        return
+
+    inner, outer = 30 * np.sin(np.pi/8), 30 * np.cos(np.pi/8)
+    rows = (outer, inner, -inner, -outer)
+    # Sample the closed end faces. The display fills are inset 0.12 mm.
+    seat = np.flatnonzero(np.abs(xyz[:, 2] - 37) < .25)
+    def component(x, y):
+        distances = np.linalg.norm(xyz[seat, :2] - [x-51, y], axis=1)
+        i = distances.argmin()
+        assert distances[i] < .6, (name, x, y)
+        return labels[seat[i]]
+
+    if name == "bridges":
+        for quarter_turn in (False, True):
+            joins = {}
+            for row, y in enumerate(rows):
+                dx = inner if abs(y) == outer else outer
+                for side, x in enumerate((-dx, dx)):
+                    label = component(y, -x) if quarter_turn else component(x, y)
+                    joins.setdefault(label, []).append(2 * row + side)
+            # Each row has a hose on the left and a core header on the right.
+            expected = [[0, 6], [1, 7], [2, 4], [3, 5]] if quarter_turn else [[0, 1], [2, 3], [4, 5], [6, 7]]
+            assert sorted(joins.values()) == expected, joins
+    else:
+        x, y = (inner, outer) if name == "warm" else (outer, inner)
+        assert component(x, y) == component(x, -y), name
+        assert len({component(-x, y), component(-x, -y), component(x, y)}) == 3, name
+
+
 def check_grid(path):
     manifest = json.loads((path / "manifest.json").read_text())
-    assert len(manifest["layers"]) == 6
+    ids = {layer["id"] for layer in manifest["layers"]}
+    exchanger = "rotor" in ids
+    expected = set(HX_PIECES) if exchanger else {"spindle", "casing", "vanes", "liners", "tubes", "weave"}
+    assert ids == expected and len(manifest["layers"]) == len(ids)
     total = 0
     for layer in manifest["layers"]:
         name = layer["id"]
@@ -55,6 +100,9 @@ def check_grid(path):
             assert np.isfinite(xyz).all() and np.abs(xyz).max() < 166, file
             indices = np.memmap(file, dtype="<u4", mode="r", offset=8 + n * 16)
             assert indices.max() < n, file
+            if exchanger:
+                assert chunks == 1
+                check_exchanger_layer(name, xyz, indices)
             size += length
             faces += f
         assert faces == layer["faces"] and size == layer["bytes"], name

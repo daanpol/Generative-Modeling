@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heat exchanger · PicoGK</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="inspect.css">
+  <link rel="stylesheet" href="exchanger.css">
+  <script type="module" src="inspect.js"></script>
+</head>
+<body class="exchanger">
+  <header>
+    <img src="mark.svg" width="32" height="32" alt="">
+    <strong>Heat exchanger</strong><span class="slash">/</span><h1>PicoGK</h1>
+    <a class="guide" href="index.html">Visual guide ↗</a>
+    <button id="export" title="Save a PNG of the current view">
+      <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Snapshot
+    </button>
+  </header>
+  <main>
+    <section class="workspace" aria-label="Heat exchanger inspection">
+      <div class="stage">
+        <canvas tabindex="0" aria-label="Interactive heat exchanger. Drag to orbit, right drag to pan, scroll to zoom, Home to reset."></canvas>
+        <div class="views" role="group" aria-label="Camera">
+          <button data-camera="angle" aria-pressed="true">Angled</button>
+          <button data-camera="front" aria-pressed="false">Front</button>
+          <button data-camera="top" aria-pressed="false">Top</button>
+          <button data-camera="back" aria-pressed="false">Back</button>
+        </div>
+        <div class="modes" role="group" aria-label="Model view">
+          <button data-view="cut" aria-pressed="true">Cutaway</button>
+          <button data-view="closed" aria-pressed="false">Assembled</button>
+          <button data-view="fluid" aria-pressed="false">Coolant paths</button>
+        </div>
+        <div id="status" role="status">Reading voxel surfaces…</div>
+        <div class="camera">
+          <button id="home" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+          <button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        </div>
+        <div class="hint">Drag to orbit <i></i> Right-drag to pan <i></i> Scroll to zoom</div>
+      </div>
+      <dl>
+        <div><dt>Valve ports</dt><dd>8</dd></div>
+        <div><dt>Coolant gaps</dt><dd>6 + 6</dd></div>
+        <div><dt>Layer triangles</dt><dd id="tris">—</dd></div>
+        <div><dt>Mesh buffers</dt><dd id="memory">—</dd></div>
+      </dl>
+    </section>
+    <aside>
+      <div class="row"><h2>Valve position</h2><button id="reset">Reset all</button></div>
+      <div class="routes" role="group" aria-label="Valve position">
+        <button data-route="exchange" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 8h18l-4-4M21 16H3l4 4"/></svg>Exchange</button>
+        <button data-route="bypass" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 19V9a7 7 0 0 1 14 0v10m-4-4 4 4 4-4"/></svg>Bypass</button>
+      </div>
+      <p class="meta" id="route-info" aria-live="polite"></p>
+      <label class="direction"><input id="arrows" type="checkbox" checked>Show flow direction</label>
+      <div class="row"><h2>Assembly</h2></div>
+      <div id="layers" class="colours"></div>
+      <div class="row"><label for="cut">Section height</label><output id="cutlabel">Off</output></div>
+      <input id="cut" type="range" min="0" max="91" value="91" aria-label="Show below this height in mm">
+      <div class="row"><label for="spread">Explode layers</label><output id="explabel">0%</output></div>
+      <input id="spread" type="range" min="0" max="100" value="0">
+      <div class="row"><label for="quality">Voxel spacing</label>
+        <select id="quality">
+          <option value="0.4">0.40 mm</option>
+          <option value="0.2" selected>0.20 mm</option>
+        </select>
+      </div>
+      <footer>Octovalve-inspired concept · Geometry only</footer>
+    </aside>
+  </main>
+</body>
+</html>

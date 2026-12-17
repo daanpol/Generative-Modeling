@@ -6,12 +6,22 @@ uniform mat3 rotation;
 uniform vec2 scale;
 uniform vec3 center;
 uniform vec2 pan;
+uniform vec2 spin;
+uniform float layer;
 out vec3 n;
 out vec3 local;
 void main() {
-  vec3 p = rotation * (position - center);
+  vec3 pos=position;
+  vec3 normal3=normal;
+  if (spin.y>0. && (layer==2. || layer==4.)) {
+    mat2 turn=mat2(spin.x,spin.y,-spin.y,spin.x);
+    vec2 axis=vec2(-51.,0.);
+    pos.xy=axis+turn*(pos.xy-axis);
+    normal3.xy=turn*normal3.xy;
+  }
+  vec3 p = rotation * (pos - center);
   gl_Position = vec4(p.xy * scale + pan, -p.z/200., 1.);
-  n = rotation * normalize(normal);
+  n = rotation * normalize(normal3);
   local = position;
 }`;
 
@@ -21,13 +31,33 @@ in vec3 n;
 in vec3 local;
 uniform float layer;
 uniform float clipZ;
+uniform vec2 spin;
+uniform bvec2 loops;
+uniform bool arrows;
 out vec4 color;
 void main() {
   float finish = abs(local.y) < .035 ? 1. : 0.;
   if (layer > 0.) {
     if (local.z > clipZ) discard;
     finish = layer / 10.;
-    if ((layer == 3. || layer == 4.) && abs(local.y)<.06) finish=1.;
+    if (spin.x==0. && spin.y==0.) {
+      if ((layer == 3. || layer == 4.) && abs(local.y)<.06) finish=1.;
+    } else {
+      if (layer==5. && local.x>0. && local.z<81.5) finish=.6;
+      bool bypass=spin.y>.7071;
+      if (layer==4.) {
+        // After the quarter turn the long slots serve the outer hose pair.
+        bool warm=(abs(local.y)>20.) != bypass;
+        if (!(warm?loops.x:loops.y)) discard;
+        finish=(bypass && local.y<0.) ? .9 : (warm ? .7 : .8);
+        // Arrows on the exposed selector face. Inlet hoses lie at +Y.
+        float u=(local.x+51.)*(bypass ? -1. : sign(local.y));
+        float v=abs(abs(local.y)-(abs(local.y)>20.?27.716:11.481));
+        if(arrows && finish<.9 && local.z>47.9 &&
+           ((abs(u+2.)<4. && v<.72) || (u>=1. && u<6.-1.4*v))) finish=1.;
+      }
+      if (bypass && layer>=7. && local.x > -51.) finish=.9;
+    }
   }
   color = vec4(normalize(n)*0.5+0.5, finish);
 }`;
@@ -99,6 +129,12 @@ void main() {
       vec3(.19,.62,.62),vec3(.55,.38,.72),vec3(.70,.56,.27));
     albedo = paint==2 ? vec3(.22,.255,.29) : vec3(.66,.615,.54);
     if(paint==1) albedo = palette[clamp(part-1,0,5)];
+    if(paint==3) {
+      vec3 hx[9]=vec3[9](vec3(.195,.238,.285),vec3(.72,.76,.8),vec3(.88,.77,.57),
+        vec3(.6),vec3(.27,.34,.41),vec3(.66,.715,.76),vec3(1.,.345,.065),
+        vec3(.018,.58,.82),vec3(.48,.53,.58));
+      albedo=hx[clamp(part-1,0,8)];
+    }
     if(part==10) albedo=vec3(.96,.945,.9);
     lighting = .56 + .21*n.y + .41*max(0.,dot(n,key)) + .07*n.z + .07*n.x;
     vec3 v = reflection;
@@ -106,6 +142,11 @@ void main() {
     sheen = .6*sheen + panels + .19*smoothstep(.15,.83,v.y);
     rim *= .56;
     ao = pow(ao,1.35);
+    if(paint==3 && (part==7 || part==8)) {
+      sheen*=.6;
+      lighting=.72+.35*max(0.,dot(n,key))+.1*n.y;
+      ao=max(.52,ao);
+    }
   }
   frag = vec4((albedo * lighting + vec3(sheen+rim))*ao,1.);
 }`;
