@@ -5,6 +5,7 @@ using GenerativeModeling;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 if (args is ["cutaway", ..]) return Bake.Run(args);
 if (args is ["exchanger", ..]) return Bake.ExchangerGrid(args);
+if (args is ["grade", ..]) return GradedGyroid.Export(args);
 
 if (args is ["export" or "sweep", ..])
 {
@@ -47,13 +48,14 @@ app.MapGet("/presets", () => Design.Presets);
 // Limit peak memory and keep a single native kernel active at a time.
 using var gate = new SemaphoreSlim(1);
 app.MapPost("/model", (Request input, HttpContext ctx) =>
-    Build(ctx, input, path => Manifold.Generate(input.Design, input.View, input.Pitch, path)));
-app.Run("http://127.0.0.1:5188");
+    input.Design is null ? Task.FromResult<IResult>(Results.BadRequest("Missing design.")) :
+        Build(ctx, path => Manifold.Generate(input.Design, input.View, input.Pitch, path)));
+app.MapPost("/topology", (Topology input, HttpContext ctx) => Build(ctx, input.Generate));
+app.Run($"http://127.0.0.1:{builder.Configuration.GetValue("port", 5188)}");
 return 0;
 
-async Task<IResult> Build(HttpContext ctx, Request input, Func<string, float> generate)
+async Task<IResult> Build(HttpContext ctx, Func<string, float> generate)
 {
-    if (input.Design is null) return Results.BadRequest("Missing design.");
     if (!await gate.WaitAsync(0)) return Results.Conflict("Generator busy. Try again in a moment.");
     string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.stl");
     bool streaming = false;

@@ -12,7 +12,9 @@ export function createViewer(canvas) {
       const { width, height } = canvas;
       const { height: h, inlet, spread, outlets, wall } = design;
       const r = spread + inlet / (2 * Math.sqrt(outlets)) + wall + 2;
-      const scale = magnification * Math.min(width * .78 / (2 * r), height * .74 / (h + .57 * r));
+      const layout = view === "Layout";
+      const scale = magnification * (layout ? Math.min(width * .86 / 104, height * .85 / 68)
+        : Math.min(width * .78 / (2 * r), height * .74 / (h + .57 * r)));
       const c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(tilt), b = Math.sin(tilt);
       gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -20,7 +22,7 @@ export function createViewer(canvas) {
       gl.useProgram(model);
       gl.uniformMatrix3fv(uniform(model, "rotation"), false, [c, s*b, -s*a, -s, c*b, -c*a, 0, a, b]);
       gl.uniform2f(uniform(model, "scale"), 2 * scale / width, 2 * scale / height);
-      gl.uniform3f(uniform(model, "center"), 0, 0, h/2);
+      gl.uniform3f(uniform(model, "center"), 0, 0, layout ? 0 : h/2);
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -29,7 +31,8 @@ export function createViewer(canvas) {
       gl.uniform1i(uniform(light, "normals"), 0);
       gl.uniform1i(uniform(light, "depths"), 1);
       gl.uniform1f(uniform(light, "pixelsPerMm"), scale);
-      gl.uniform3f(uniform(light, "foot"), h * a / 2, inlet / 2 + (view === "Passages" ? 0 : 16), b);
+      if (layout) gl.uniform3f(uniform(light, "foot"), 23, 45, .26);
+      else gl.uniform3f(uniform(light, "foot"), h * a / 2, inlet / 2 + (view === "Passages" ? 0 : 16), b);
       gl.uniform1i(uniform(light, "section"), view === "Section");
       gl.uniform1i(uniform(light, "passages"), view === "Passages");
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -52,8 +55,8 @@ export function createViewer(canvas) {
   }
 
   function reset(mode = view) {
-    yaw = mode === "Section" ? -.15 : .24;
-    tilt = mode === "Section" ? .19 : .47;
+    yaw = mode === "Layout" ? -.18 : mode === "Section" ? -.15 : .24;
+    tilt = mode === "Layout" ? 1.05 : mode === "Section" ? .19 : .47;
     magnification = 1;
     draw();
   }

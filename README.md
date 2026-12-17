@@ -1,26 +1,35 @@
 # Generative Modeling
 
-Explore computational geometry with [PicoGK](https://picogk.org/). Inspect a gyroid heat exchanger with an eight-port rotary valve, explore a six-layer turbine cutaway, or turn the space inside an air manifold into a hollow solid.
+Explore generative design with [PicoGK](https://picogk.org/). Set the loads and supports, compare three optimised layouts, then turn one into a solid or a graded gyroid. The project also includes a heat exchanger, a turbine cutaway and a manifold generator.
 
-![Browser view of the turbine cutaway, with the upper lattice, central body, curved vanes and lower tube bank visible](docs/cutaway.png)
+![Generative design studio with an optimised frame and open gyroid infill](docs/design.png)
 
 ## Start here
 
 Open [wwwroot/index.html](wwwroot/index.html) locally to try the diagrams and compare seven precomputed manifolds. The guide works offline. The 3D viewers use a local .NET server.
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and use a WebGL 2 browser. Tested on Windows x64. From the repository root, generate the grids for the models you want to inspect and start the server. You can skip either pair of generation commands.
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and use a WebGL 2 browser. Tested on Windows x64. From the repository root, start the design studio. No precomputed geometry, Python environment or external solver is needed for this page.
 
 ```sh
 dotnet restore --locked-mode
+dotnet run -c Release
+```
+
+Open [Generative design](http://127.0.0.1:5188/design.html). Try **Replay**, change **Supports** or pick a different material budget below the viewer. The browser solves the 2D topology problem. PicoGK builds the 3D concept locally. The displayed compliance describes the 2D analysis only. See [the methods and tests](docs/studies.md) for limitations, solver integration and physical measurements.
+
+The exchanger and turbine pages use optional grids. To prepare them, run either pair of commands before starting the server.
+
+```sh
 dotnet run -c Release -- exchanger 0.4
 dotnet run -c Release -- exchanger 0.2
 dotnet run -c Release -- cutaway 0.32
 dotnet run -c Release -- cutaway 0.1
-dotnet run -c Release
 ```
 
 | Page on your machine | What to try |
 | --- | --- |
+| [Generative design](http://127.0.0.1:5188/design.html) | Compare material layouts, replay optimisation, orbit the model and export binary STL in mm. |
+| [Study lab](http://127.0.0.1:5188/lab.html) | Inspect a CalculiX benchmark or open your own report from [the study runner](tools/study.py). |
 | [Visual guide](http://127.0.0.1:5188/) | Step through a cross-section, change voxel spacing, then compare the volume of seven parts. |
 | [Heat exchanger](http://127.0.0.1:5188/exchanger.html) | Inspect the **Gyroid** close-up or switch between **Exchange** and **Bypass**. |
 | [Turbine inspector](http://127.0.0.1:5188/inspect.html) | Choose **Front**, switch to **Layer colours**, or use **Solo** to isolate the lattice. |
@@ -61,6 +70,8 @@ The first command saves the **complete core** before any display cuts. Open `out
 The second command uses NumPy and the previously generated 0.40 mm grid to write `out/gyroid/0.4/gyroid-cutaway.glb`. This static illustration includes the valve assembly and six named meshes, with the coolant visible to 40% of the cutaway height. Use `0.2` for a finer GLB.
 
 ## Turbine cutaway
+
+![Browser view of the turbine cutaway, with the upper lattice, central body, curved vanes and lower tube bank visible](docs/cutaway.png)
 
 [Cutaway.cs](Cutaway.cs) reconstructs the appearance of an upright sectioned object from one photograph. The approximate 120 mm casing diameter and 164 mm height establish a modelling scale. Interior shapes, blade counts and hidden surfaces are visual interpretations. The layers can overlap at their interfaces. This is a static display model with no working internals, performance model or manufacturing validation.
 
