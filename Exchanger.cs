@@ -5,12 +5,12 @@ using static System.MathF;
 namespace GenerativeModeling;
 
 // An original two-position liquid/liquid module. Dimensions in millimetres.
-// +X runs from the hose ends to the plate pack. The selector turns about Z.
+// +X runs from the hose ends to the gyroid core. The selector turns about Z.
 sealed class Exchanger(Library lib)
 {
     const float Axis = -51, Seat = 37, Face = 48, Deck = 32;
-    const int Channels = 12;
-    const float Step = 4.2f, First = 35.1f, Last = First + (Channels-1)*Step;
+    public const float Period = 16, Sheet = 1.4f;
+    const float Ceiling = 84;
     static readonly float Inner = 30*Sin(PI/8), Outer = 30*Cos(PI/8);
     static readonly float[] Rows = [-Outer, -Inner, Inner, Outer];
     static bool Warm(float y) => Abs(y)>20;
@@ -84,7 +84,7 @@ sealed class Exchanger(Library lib)
                 Pipe(l,r,right,new(67,y,z),h);
             foreach(var p in new[]{left,right})
                 Post(l,p.X,y,z,Seat,r);
-            Post(l,h.X,h.Y,z,wall>0 ? Deck : Last+1.3f,5.55f+wall);
+            Post(l,h.X,h.Y,z,wall>0 ? Deck : Ceiling-1.5f,5.55f+wall);
         }
         var result=new Voxels(l);
         result.Trim(new BBox3(new(-132,-60,0),new(120,60,wall>0?Seat:90)));
@@ -203,107 +203,97 @@ sealed class Exchanger(Library lib)
         return v;
     }
 
-    // Both sides of a gap follow the same herringbone surface. The common
-    // phase on successive gaps leaves a continuous metal separating sheet.
-    static void Gap(Mesh m, float z)
+    // The zero set separates two labyrinths. Use gradient normalisation
+    // near the sheet and blend the four risers into their assigned side.
+    sealed class Gyroid(bool warm) : IImplicit
     {
-        const int nx=224, ny=108;
-        int start=m.nVertexCount();
-        int V(int i,int j,int side) => start+2*(j*(nx+1)+i)+side;
-        for(int j=0;j<=ny;j++)
+        const float K = Tau / Period;
+        static float BlendMin(float a,float b)
         {
-            float y=39.5f*(2f*j/ny-1);
-            float corner=Max(0,Abs(y)-30.5f);
-            float half=44+Sqrt(81-corner*corner);
-            for(int i=0;i<=nx;i++)
-            {
-                float x=56+half*(2f*i/nx-1);
-                float taper=Math.Clamp((34-Abs(x-56))/9,0,1);
-                float wave=.72f*taper*Cos(Tau*(x+.72f*Abs(y))/9);
-                m.nAddVertex(new(x,y,z+wave-1.30f));
-                m.nAddVertex(new(x,y,z+wave+1.30f));
-            }
+            const float blend=2.8f;
+            float t=Max(blend-Abs(a-b),0)/blend;
+            return Min(a,b)-.25f*blend*t*t;
         }
-        void Quad(int a,int b,int c,int d)
+
+        static float Riser(float x,float y)
         {
-            m.nAddTriangle(a,b,c);
-            m.nAddTriangle(a,c,d);
+            // Extend both plenums to the outer corners. A plain cylindrical
+            // mask can strand small pockets behind a header.
+            static float Square(float d) => d>0 ? d*d : 0;
+            float a=Square(x-13)+Square(30-y);
+            float b=Square(99-x)+Square(y+30);
+            return Sqrt(Min(a,b))-7.2f;
         }
-        for(int j=0;j<ny;j++)
-        for(int i=0;i<nx;i++)
+
+        public float fSignedDistance(in Vector3 p)
         {
-            int a=V(i,j,0),b=V(i+1,j,0),c=V(i+1,j+1,0),d=V(i,j+1,0);
-            Quad(a,d,c,b);
-            Quad(a+1,b+1,c+1,d+1);
-            if(i==0) Quad(d,a,a+1,d+1);
-            if(i==nx-1) Quad(b,c,c+1,b+1);
-            if(j==0) Quad(a,b,b+1,a+1);
-            if(j==ny-1) Quad(c,d,d+1,c+1);
+            var (sx,cx)=SinCos(K*(p.X-56));
+            var (sy,cy)=SinCos(K*p.Y);
+            var (sz,cz)=SinCos(K*(p.Z-60));
+            float g=sx*cy+sy*cz+sz*cx;
+            float dx=cx*cy-sz*sx, dy=cy*cz-sx*sy, dz=cz*cx-sy*sz;
+            float distance=g/(K*Sqrt(Max(1,dx*dx+dy*dy+dz*dz)));
+            distance=BlendMin(distance,Riser(p.X,p.Y));
+            distance=-BlendMin(-distance,Riser(p.X,-p.Y));
+
+            // Round the four corners of the cavity. Leave the base solid
+            // except for the four bores that open onto the valve manifold.
+            float u=Abs(p.X-56)-43, v=Abs(p.Y)-31;
+            // Stagger flat faces off both voxel grids to avoid collapsed
+            // triangles at the flat-to-gyroid transitions in the STL.
+            float rim=Min(Max(u,v),0)+Sqrt(Max(u,0)*Max(u,0)+Max(v,0)*Max(v,0))-8.92f;
+            float envelope=Max(rim,Abs(p.Z-60)-23.92f);
+            return Max(envelope,Sheet/2+(warm ? distance : -distance));
         }
     }
 
     public Voxels Circuit(bool warm)
     {
-        using var gaps=new Mesh(lib);
-        for(int k=warm?0:1;k<Channels;k+=2) Gap(gaps,First+k*Step);
-        using var stack=new Voxels(gaps);
-        using var masks=new Lattice(lib);
-        foreach(float y in Rows.Where(y=>Warm(y)!=warm))
-        {
-            var h=Header(y);
-            Post(masks,h.X,h.Y,Deck,Last+4,8.35f);
-        }
-        // Slender contact lands between the pressed sheets.
-        using var lands=new Mesh(lib);
-        for(int j=-4;j<=4;j++)
-        for(int i=-3;i<=3;i++)
-        {
-            float y=j*8.6f;
-            float x=56+9*i+(j%2==0?0:4.5f);
-            float lean=Sign(j)*1.32f;
-            Loft(lands,24,2,(k,side)=>{
-                float t=Tau*k/24;
-                return new(x+1.24f*Cos(t)-lean*Sin(t),y+2.6f*Sin(t),side==0?Deck:Last+4);
-            });
-        }
-        using var blocked=new Voxels(masks);
-        using var contacts=new Voxels(lands);
-        stack.BoolSubtract(blocked);
-        stack.BoolSubtract(contacts);
+        using var passage=new Voxels(lib,new Gyroid(warm),new BBox3(new(1,-43,33),new(111,43,87)));
+        // Open the fluid domain before subtraction so a tangency at an
+        // envelope corner cannot leave a small, sealed void in the solid.
+        passage.DoubleOffset(-.5f,.5f);
         var v=Plumbing(warm);
-        v.BoolAdd(stack);
+        v.BoolAdd(passage);
         return v;
     }
 
-    public Voxels Plates(Voxels warm,Voxels cool)
+    // One aluminium part, with printed ribs wrapping across the crown.
+    // The complete solid is exported before making the display cut.
+    public Voxels Monolith(Voxels warm,Voxels cool)
     {
         using var m=new Mesh(lib);
-        var rim=new List<(float,float)> { (Deck,1.4f) };
-        for(int k=0;k<Channels;k++)
-        {
-            float z=First+k*Step;
-            rim.Add((z-2,1.32f));
-            rim.Add((z-.45f,1.32f));
-            rim.Add((z+.55f,0));
-            rim.Add((z+1.43f,0));
-            rim.Add((z+1.96f,1.32f));
-        }
-        rim.Add((Last+3,1.32f));
-        Panel(m,56,0,56,43,11,rim.ToArray());
+        Panel(m,56,0,56,44,13,(Deck,0),(35,0),(36.5f,1),(82,1),
+            (84,1.35f),(86,2.4f),(87.6f,4.6f),(88,7));
         var metal=new Voxels(m);
+        using var ribs=new Lattice(lib);
+        for(int i=0;i<8;i++)
+        {
+            float x=17.5f+11*i;
+            Vector3 Rib(float y,float z,float s) => new(x+2.35f*Sin(s*Tau/35),y,z);
+            foreach(int sign in new[]{-1,1})
+            {
+                var prev=Rib(0,87.6f,0);
+                for(int n=1;n<=88;n++)
+                {
+                    float arc=Math.Clamp((n-37)/6f,0,PI/2);
+                    float y=Min(n,37)+5.6f*Sin(arc);
+                    float z=82+5.6f*Cos(arc)-Max(0,n-37-3*PI);
+                    var next=Rib(sign*y,z,n*sign);
+                    ribs.AddBeam(prev,next,1.24f,1.24f,true);
+                    prev=next;
+                }
+            }
+        }
+        using var fins=new Voxels(ribs);
+        metal.BoolAdd(fins);
         metal.BoolSubtract(warm);
         metal.BoolSubtract(cool);
         return metal;
     }
 
-    // Lift off the top skin and a window through the front crimp of the
-    // pack. Keep the removed metal so the assembled view closes it exactly.
-    public Voxels Covers(Voxels plates)
+    public Voxels Covers(Voxels core)
     {
-        using var m=new Mesh(lib);
-        Panel(m,56,0,57,44,12,(Last+2.6f,.3f),(Last+4,0),(Last+6,0),(Last+7,1));
-        Panel(m,56,0,51,38,10,(Last+6.6f,0),(Last+8.2f,1.6f));
-        using var cover=new Voxels(m);
         using var lid=new Lattice(lib);
         Post(lid,Axis,0,Face,50,37.5f);
         Post(lid,Axis,0,49.5f,53,37.5f,35.5f);
@@ -318,30 +308,17 @@ sealed class Exchanger(Library lib)
             Pipe(lid,1.35f,Polar(i,12,25,57),Polar(i,12,34,53));
         using var pockets=new Lattice(lib);
         Post(pockets,Axis,0,47,53,5.9f);
-        for(int i=-3;i<=3;i++)
-        {
-            float x=49+9*i;
-            Pipe(pockets,2.1f,new(x,-29,Last+8.6f),new(x+14,0,Last+8.6f),new(x,29,Last+8.6f));
-        }
-        foreach(float y in Rows)
-        {
-            var h=Header(y);
-            Post(lid,h.X,h.Y,Last+6,Last+9,8.5f,8);
-            Post(pockets,h.X,h.Y,Last+8,Last+11,5.6f);
-        }
         var result=new Voxels(lid);
-        result.BoolAdd(cover);
         using var recesses=new Voxels(pockets);
         result.BoolSubtract(recesses);
 
-        using var window=new Mesh(lib);
-        Panel(window,56,-51,43,13,6,(33,3),(36,0),(77,0),(80,3));
-        Panel(window,56,0,60,48,8,(Last+.1f,0),(Last+5,0));
-        using var tool=new Voxels(window);
-        using var removed=plates.voxBoolIntersect(tool);
-        plates.BoolSubtract(tool);
-        // Remove sub-voxel specks at tangencies between the window and the pressed sheets.
-        removed.Smoothen(.55f*lib.fVoxelSize);
+        // A virtual cut exposes the sheet on all four sides. The bottom
+        // flange stays on the core, and the rest of the casing lifts off.
+        using var keeper=new Mesh(lib);
+        Panel(keeper,56,0,60,48,18,(30,0),(37,0),(37,9),(83,9));
+        using var tool=new Voxels(keeper);
+        using var removed=core.voxBoolSubtract(tool);
+        core.BoolIntersect(tool);
         result.BoolAdd(removed);
         return result;
     }

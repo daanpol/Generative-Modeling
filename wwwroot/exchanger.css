@@ -17,7 +17,7 @@ aside{padding-bottom:0}
 .layer b{width:9px;height:9px}
 #quality{margin-bottom:18px}
 footer{line-height:1.55}
-@media(min-width:851px) and (max-width:980px),(max-width:650px){
+@media(min-width:851px) and (max-width:1040px),(max-width:700px){
  .modes{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;top:auto;bottom:15px}
  .views{left:50%;transform:translateX(-50%)}
  .hint{display:none}
@@ -36,11 +36,12 @@ footer{line-height:1.55}
  .views{left:14px;transform:none}
  .meta{min-height:0}
 }
-@media(max-width:650px){
+@media(max-width:700px){
  .views{left:50%;transform:translateX(-50%)}
  .modes{top:auto;right:auto}
- .modes button{padding:8px 11px}
+ .modes button{padding:8px clamp(4px,2vw,11px);font-size:clamp(11px,3.3vw,13px)}
  dd{font-size:clamp(11px,3vw,15px)}
  dt{font-size:clamp(10px,2.7vw,12px)}
  dl div{padding:0 7px}
 }
+@media(max-width:390px){strong{font-size:14px}#export{padding:9px}#export svg{display:none}}

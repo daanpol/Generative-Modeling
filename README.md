@@ -1,6 +1,6 @@
 # Generative Modeling
 
-Explore computational geometry with [PicoGK](https://picogk.org/). Inspect a heat exchanger with an eight-port rotary valve, explore a six-layer turbine cutaway, or turn the space inside an air manifold into a hollow solid.
+Explore computational geometry with [PicoGK](https://picogk.org/). Inspect a gyroid heat exchanger with an eight-port rotary valve, explore a six-layer turbine cutaway, or turn the space inside an air manifold into a hollow solid.
 
 ![Browser view of the turbine cutaway, with the upper lattice, central body, curved vanes and lower tube bank visible](docs/cutaway.png)
 
@@ -22,32 +22,43 @@ dotnet run -c Release
 | Page on your machine | What to try |
 | --- | --- |
 | [Visual guide](http://127.0.0.1:5188/) | Step through a cross-section, change voxel spacing, then compare the volume of seven parts. |
-| [Heat exchanger](http://127.0.0.1:5188/exchanger.html) | Choose **Coolant paths** and switch between **Exchange** and **Bypass**. |
+| [Heat exchanger](http://127.0.0.1:5188/exchanger.html) | Inspect the **Gyroid** close-up or switch between **Exchange** and **Bypass**. |
 | [Turbine inspector](http://127.0.0.1:5188/inspect.html) | Choose **Front**, switch to **Layer colours**, or use **Solo** to isolate the lattice. |
 | [Manifold studio](http://127.0.0.1:5188/studio.html) | Adjust six parameters and export the selected view as binary STL in millimetres. |
 
 The server listens on the loopback interface. Stop it with Ctrl+C. Generated grids live in `wwwroot/geometry/`. They stay on the local machine and can be rebuilt from source.
 
-## Heat exchanger with an eight-port valve
+## Aluminium gyroid heat exchanger with an eight-port valve
 
-![PicoGK heat exchanger with a four-slot rotor at left and twelve interleaved coolant gaps at right](docs/exchanger.png)
+![PicoGK heat exchanger with a four-slot rotor at left and a sectioned aluminium sheet gyroid at right](docs/exchanger.png)
 
 Tesla uses an eight-port valve to route coolant and a separate chiller for heat exchange. See [Tesla’s service overview](https://service.tesla.com/docs/Public/ServiceMode/service_mode_user_guide.pdf#page=43) and [E-Mobility Engineering’s teardown](https://www.emobility-engineering.com/tesla-octovalve/). [Exchanger.cs](Exchanger.cs) is an original two-position liquid-to-liquid concept. The dimensions, port map and switch positions are specific to this model.
 
-Four hose tails feed the left half of the valve seat. Four headers connect the right half to a corrugated plate stack. In **Exchange**, the slots bridge left to right. The warm liquid (orange) and cool liquid (blue) each occupy six alternating gaps. Each gap opens to its own two headers and has metal rings around the other pair. In **Bypass**, the rotor turns 90° and connects each pair of hoses directly. Grey passages are isolated from the hoses. The arrows show the intended flow directions at the two end positions.
+### Inside the core
 
-Use **Cutaway** to lift the covers and open a window in the stack. **Assembled** restores the covers. Use **Solo** to isolate a circuit, or drag **Section height** down to expose the ports underneath the rotor. The camera uses a 0.40 mm grid while moving and the 0.20 mm grid at rest. For the lighter grid alone, generate just 0.4 and [open the preview](http://127.0.0.1:5188/exchanger.html?grid=0.4).
+A single continuous sheet separates the orange and blue fluid networks. Each connects two diagonally opposite headers on the underside of the core. The aluminium casing, headers and gyroid are modelled together as one part. The eight-port valve, manifold and drive are a separate assembly.
 
-PicoGK subtracts the two coolant volumes from the solid geometry and checks them for overlap. The display fills are inset by 0.12 mm to keep coincident faces from flickering. The viewer illustrates routing. Leakage, seals, switching transients, pressure drop and heat transfer have not been simulated or validated for manufacture.
+The centre of the sheet follows a periodic field with a 16 mm cell. For coordinates in radians, the field is `sin(x) cos(y) + sin(y) cos(z) + sin(z) cos(x)`. The model normalises by the local gradient near the zero surface and offsets the two fluid regions to target a **1.4 mm nominal wall**. Thickness varies near junctions and with voxel resolution. The corner chambers blend into the appropriate side of the gyroid. PicoGK checks that the two fluid volumes do not overlap and subtracts them from the solid.
 
-### Optional 3D files
+The design assumes AlSi10Mg for a metal additive manufacturing study. Published examples include a [liquid-to-liquid gyroid heat exchanger](https://www.sciencedirect.com/science/article/pii/S1359431122002976) and [AlSi10Mg gyroid monoliths](https://www.sciencedirect.com/science/article/pii/S1359431126006605). The geometry here has no validated build orientation, powder removal plan, minimum as-built wall, seals, pressure rating or thermal performance.
+
+### Inspect the model
+
+- **Cutaway** removes the upper casing digitally. Move **Show coolant in core** to expose the interlocking flow paths at different heights. The percentage controls a clipping plane. The display fills are inset 0.12 mm to avoid coincident faces.
+- **Gyroid** centres the exposed aluminium sheet and lower flange. **Assembled** restores the casing and valve drive.
+- **Coolant paths** isolates the fluids. In **Exchange**, the slots connect four hoses to the four headers. In **Bypass**, the rotor turns 90° and pairs the hoses directly. Grey passages are isolated from the hoses. Arrows mark the intended flow directions.
+- The camera uses a 0.40 mm grid while moving and the 0.20 mm grid at rest. For the lighter grid alone, generate 0.4 and [open the preview](http://127.0.0.1:5188/exchanger.html?grid=0.4).
+
+### Export the enclosed part and the display model
 
 ```sh
 dotnet run -c Release -- exchanger 0.2 vdb
 python tools/export_exchanger.py 0.4
 ```
 
-The first command also saves eight OpenVDB layers to `out/exchanger/0.2/`. The second uses NumPy and the previously generated 0.40 mm grid to write `out/exchanger/0.4/heat-exchanger.glb`. This static cutaway contains six named meshes in the exchange position. Use `0.2` for the larger GLB.
+The first command saves the **complete core** before any display cuts. Open `out/gyroid/0.2/monolith.stl` in millimetres, or use `monolith.vdb` for the volumetric model. Eight additional OpenVDB files contain the viewer layers. The gyroid wall is already part of the geometry. Both fluid networks need to stay empty.
+
+The second command uses NumPy and the previously generated 0.40 mm grid to write `out/gyroid/0.4/gyroid-cutaway.glb`. This static illustration includes the valve assembly and six named meshes, with the coolant visible to 40% of the cutaway height. Use `0.2` for a finer GLB.
 
 ## Turbine cutaway
 
@@ -98,7 +109,8 @@ The optional checks require Python, NumPy and SciPy. Run them after generating t
 
 ```sh
 python tools/check.py out/fork.stl out/swirl.stl out/crown.stl
-python tools/check.py wwwroot/geometry/exchanger/0.4 wwwroot/geometry/exchanger/0.2
+python tools/check.py wwwroot/geometry/gyroid/0.4 wwwroot/geometry/gyroid/0.2
+python tools/check.py out/gyroid/0.2/monolith.stl
 python tools/check.py wwwroot/geometry/0.32 wwwroot/geometry/0.1 wwwroot/geometry/0.036
 ```
 

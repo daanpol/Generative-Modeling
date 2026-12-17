@@ -16,8 +16,8 @@ def read_mesh(path):
 
 
 def export(pitch):
-    folder = Path("wwwroot/geometry/exchanger") / pitch
-    dest = Path("out/exchanger") / pitch / "heat-exchanger.glb"
+    folder = Path("wwwroot/geometry/gyroid") / pitch
+    dest = Path("out/gyroid") / pitch / "gyroid-cutaway.glb"
     dest.parent.mkdir(parents=True, exist_ok=True)
     data = bytearray()
     doc = {"asset": {"version": "2.0", "generator": "Generative Modeling / PicoGK"},
@@ -42,13 +42,14 @@ def export(pitch):
         ("body", "Manifold", [.046, .064, .088], .42),
         ("rotor", "Selector", [.63, .67, .72], .65),
         ("hardware", "Fasteners and collars", [.93, .69, .34], .7),
-        ("plates", "Plate stack", [.52, .6, .68], .57),
+        ("core", "Aluminium sheet gyroid", [.58, .63, .67], .57),
         ("warm", "Warm circuit", [1, .14, .013], .05),
         ("cool", "Cool circuit", [.004, .36, .86], .05),
     ]
     for i, (part, name, rgb, metal) in enumerate(parts):
-        points, triangles = read_mesh(folder / (part + ".bin"))
-        if part in ("warm", "cool"):
+        is_fluid = part in ("warm", "cool")
+        points, triangles = read_mesh(dest.parent / (part + "-cut.bin") if is_fluid else folder / (part + ".bin"))
+        if is_fluid:
             # Partition the four moving fills by their connected circuit.
             mask = outer if part == "warm" else ~outer
             selected = slots[mask[slots[:, 0]]]

@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const canvas = $("canvas");
 const status = $("#status");
 const heat = document.body.classList.contains("exchanger") ? await import("./exchanger.js") : null;
-const root=heat ? "geometry/exchanger/" : "geometry/";
+const root=heat ? "geometry/gyroid/" : "geometry/";
 const coarse=heat ? "0.4" : "0.32";
 const detail=heat ? "0.2" : "0.1";
 const grid=new URLSearchParams(location.search).get("grid");
@@ -52,7 +52,8 @@ function render() {
   for(const p of parts) {
     for(const chunk of [...p.coarse,...p.fine]) bytes+=chunk.bytes;
     if(!p.visible) continue;
-    if(heat) gl.uniform3f(uniform(model,"center"),-9-p.dx*spread,0,42-p.dz*spread);
+    if(heat?.focused) gl.uniform3f(uniform(model,"center"),56,0,57.5);
+    else if(heat) gl.uniform3f(uniform(model,"center"),-9-p.dx*spread,0,42-p.dz*spread);
     else gl.uniform3f(uniform(model,"center"),-p.dx*spread*77,10,82);
     gl.uniform1f(uniform(model,"layer"),p.index+1);
     const buffers=(!moving && p.ready) ? p.fine : p.coarse;

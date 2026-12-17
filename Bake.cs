@@ -92,10 +92,10 @@ static class Bake
         float pitch=float.Parse(args[1]);
         using var lib=new Library(pitch);
         var hx=new Exchanger(lib);
-        string dir=Path.Combine("wwwroot/geometry/exchanger",args[1]);
-        string volumes=Path.Combine("out/exchanger",args[1]);
+        string dir=Path.Combine("wwwroot/geometry/gyroid",args[1]);
+        string volumes=Path.Combine("out/gyroid",args[1]);
         Directory.CreateDirectory(dir);
-        if(args.Length==3) Directory.CreateDirectory(volumes);
+        Directory.CreateDirectory(volumes);
         var timer=Stopwatch.StartNew();
         var info=new List<object>();
         void Save(string id,Voxels field)
@@ -119,18 +119,31 @@ static class Bake
         using var cool=hx.Circuit(false);
         using(var overlap=warm.voxBoolIntersect(cool))
             if(!overlap.bIsEmpty()) throw new InvalidDataException("The coolant volumes intersect.");
-        using var plates=hx.Plates(warm,cool);
-        using(var covers=hx.Covers(plates)) Save("covers",covers);
-        Save("plates",plates);
+        using var core=hx.Monolith(warm,cool);
+        core.CalculateProperties(out float metalMm3,out _);
+        Console.WriteLine($"Enclosed aluminium core: {metalMm3/1000:F2} cm³");
+        if(args.Length==3)
+        {
+            core.SaveToVdbFile(Path.Combine(volumes,"monolith.vdb"));
+            using var whole=core.mshAsMesh();
+            whole.SaveToStlFile(Path.Combine(volumes,"monolith.stl"));
+        }
+        using(var covers=hx.Covers(core)) Save("covers",covers);
+        Save("core",core);
         // Keep the display fills just inside the cavities to avoid coincident faces.
-        foreach(var fill in new[]{warm,cool})
+        const int revealPercent=40;
+        foreach(var (id,fill) in new[]{("warm",warm),("cool",cool)})
         {
             fill.Trim(new BBox3(new(-129,-60,0),new(120,60,90)));
             fill.Offset(-.12f);
+            Save(id,fill);
+            // Cap the partial coolant mesh for the static cutaway GLB.
+            fill.Trim(new BBox3(new(-132,-60,0),new(120,60,32+52*revealPercent/100f)));
+            using var clipped=fill.mshAsMesh();
+            Write(clipped,Path.Combine(volumes,id+"-cut.bin"),false);
         }
-        Save("warm",warm);
-        Save("cool",cool);
-        File.WriteAllText(Path.Combine(dir,"manifest.json"),JsonSerializer.Serialize(new {pitch,layers=info}));
+        var manifest=new {pitch,period=Exchanger.Period,sheet=Exchanger.Sheet,metalMm3,layers=info};
+        File.WriteAllText(Path.Combine(dir,"manifest.json"),JsonSerializer.Serialize(manifest));
         return 0;
     }
     public static int Run(string[] args)

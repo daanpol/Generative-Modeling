@@ -34,6 +34,7 @@ uniform float clipZ;
 uniform vec2 spin;
 uniform bvec2 loops;
 uniform bool arrows;
+uniform float liquidZ;
 out vec4 color;
 void main() {
   float finish = abs(local.y) < .035 ? 1. : 0.;
@@ -43,7 +44,8 @@ void main() {
     if (spin.x==0. && spin.y==0.) {
       if ((layer == 3. || layer == 4.) && abs(local.y)<.06) finish=1.;
     } else {
-      if (layer==5. && local.x>0. && local.z<81.5) finish=.6;
+      if (layer==5. && local.x>0.) finish=.6;
+      if (layer>=7. && local.x>0. && local.z>liquidZ) discard;
       bool bypass=spin.y>.7071;
       if (layer==4.) {
         // After the quarter turn the long slots serve the outer hose pair.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Heat exchanger · PicoGK</title>
+  <title>Gyroid heat exchanger · PicoGK</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="inspect.css">
@@ -13,7 +13,7 @@
 <body class="exchanger">
   <header>
     <img src="mark.svg" width="32" height="32" alt="">
-    <strong>Heat exchanger</strong><span class="slash">/</span><h1>PicoGK</h1>
+    <strong>Gyroid heat exchanger</strong><span class="slash">/</span><h1>PicoGK</h1>
     <a class="guide" href="index.html">Visual guide ↗</a>
     <button id="export" title="Save a PNG of the current view">
       <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Snapshot
@@ -31,6 +31,7 @@
         </div>
         <div class="modes" role="group" aria-label="Model view">
           <button data-view="cut" aria-pressed="true">Cutaway</button>
+          <button data-view="gyroid" aria-pressed="false">Gyroid</button>
           <button data-view="closed" aria-pressed="false">Assembled</button>
           <button data-view="fluid" aria-pressed="false">Coolant paths</button>
         </div>
@@ -43,8 +44,8 @@
         <div class="hint">Drag to orbit <i></i> Right-drag to pan <i></i> Scroll to zoom</div>
       </div>
       <dl>
-        <div><dt>Valve ports</dt><dd>8</dd></div>
-        <div><dt>Coolant gaps</dt><dd>6 + 6</dd></div>
+        <div><dt>Cell period</dt><dd>16 mm</dd></div>
+        <div><dt>Nominal wall</dt><dd>1.4 mm</dd></div>
         <div><dt>Layer triangles</dt><dd id="tris">—</dd></div>
         <div><dt>Mesh buffers</dt><dd id="memory">—</dd></div>
       </dl>
@@ -59,6 +60,10 @@
       <label class="direction"><input id="arrows" type="checkbox" checked>Show flow direction</label>
       <div class="row"><h2>Assembly</h2></div>
       <div id="layers" class="colours"></div>
+      <div id="liquid">
+        <div class="row"><label for="fill">Show coolant in core</label><output id="fill-label">0%</output></div>
+        <input id="fill" type="range" min="0" max="100" value="0">
+      </div>
       <div class="row"><label for="cut">Section height</label><output id="cutlabel">Off</output></div>
       <input id="cut" type="range" min="0" max="91" value="91" aria-label="Show below this height in mm">
       <div class="row"><label for="spread">Explode layers</label><output id="explabel">0%</output></div>
@@ -69,7 +74,7 @@
           <option value="0.2" selected>0.20 mm</option>
         </select>
       </div>
-      <footer>Octovalve-inspired concept · Geometry only</footer>
+      <footer>AlSi10Mg aluminium · 3D print concept</footer>
     </aside>
   </main>
 </body>

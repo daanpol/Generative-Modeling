@@ -36,7 +36,7 @@ def check_stl(path):
     print(f"{path}: {len(records):,} triangles, one closed surface, {cc:.2f} cm³")
 
 
-HX_PIECES = dict(body=1, rotor=1, hardware=12, plates=1, covers=3, bridges=4, warm=3, cool=3)
+HX_PIECES = dict(body=1, rotor=1, hardware=12, core=1, covers=2, bridges=4, warm=3, cool=3)
 
 
 def check_exchanger_layer(name, xyz, indices):

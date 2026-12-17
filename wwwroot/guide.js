@@ -107,7 +107,7 @@ if (location.protocol !== "file:") {
   fetch("geometry/0.32/manifest.json").then(r=>r.json()).then(data=>{
     if(data.layers) $("#inspect").hidden = false;
   }).catch(()=>{});
-  fetch("geometry/exchanger/0.4/manifest.json").then(r=>r.json()).then(data=>{
+  fetch("geometry/gyroid/0.4/manifest.json").then(r=>r.json()).then(data=>{
     if(data.layers) $("#exchanger").hidden = false;
   }).catch(()=>{});
 }
